@@ -129,12 +129,20 @@
                 <div>
                     <label for="incentive-status" class="mr-2 text-sm font-medium text-gray-700">Order Status</label>
                     <select id="incentive-status" wire:model.live="incentiveStatus" class="rounded-md border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500">
-                        <option value="all">All (Shipped and Delivered)</option>
+                        <option value="all">All Statuses</option>
+                        <option value="pending">Pending</option>
+                        <option value="on_prod">On Production</option>
+                        <option value="created">Created</option>
+                        <option value="ready_to_ship">Ready to Ship</option>
+                        <option value="shipped">Shipped</option>
                         <option value="delivered">Delivered</option>
+                        <option value="canceled">Canceled</option>
+                        <option value="returned">Returned</option>
+                        <option value="reprocess">Reprocess</option>
                     </select>
                 </div>
             </div>
-            <div wire:ignore>
+            <div class="relative mx-auto h-48 w-full max-w-4xl sm:h-56" wire:ignore>
                 <canvas id="weeklyIncentiveChart"></canvas>
             </div>
         </section>
@@ -159,6 +167,7 @@
                         },
                         options: {
                             responsive: true,
+                            maintainAspectRatio: false,
                             scales: {
                                 y: {
                                     beginAtZero: true,

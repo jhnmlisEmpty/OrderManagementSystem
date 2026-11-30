@@ -12,6 +12,15 @@ use App\Models\OrderItem;
 class ViewDashboard extends Component
 {
     public $orderStats = [];
+    public $salesStats = [];
+    public $productStats = [];
+    public $dailyStats = [];
+    public $rankedUsers = [];
+    public $pieChart = [];
+    public $chartData = [];
+    public $barChart = [];
+    public $barChartData = [];
+    public $lowStockProducts = [];
     public $assignedProductIds;
     public $priorityStockProducts;
     public $incentiveStatus = 'all';
@@ -202,7 +211,20 @@ class ViewDashboard extends Component
 
     public function updatedIncentiveStatus($status)
     {
-        if (!in_array($status, ['all', 'delivered'], true)) {
+        $validStatuses = [
+            'all',
+            'pending',
+            'on_prod',
+            'created',
+            'ready_to_ship',
+            'shipped',
+            'delivered',
+            'canceled',
+            'returned',
+            'reprocess',
+        ];
+
+        if (!in_array($status, $validStatuses, true)) {
             $this->incentiveStatus = 'all';
         }
 
@@ -237,10 +259,13 @@ class ViewDashboard extends Component
         $ordersQuery = Order::with('orderItems')
             ->where('user_id', $user->id);
 
-        if ($this->incentiveStatus === 'delivered') {
-            $ordersQuery->where('status', 'delivered')
-                ->whereBetween('date_received', [$rangeStart, $rangeEnd]);
-        } else {
+        $dateColumnByStatus = [
+            'shipped' => 'order_ship_date',
+            'delivered' => 'date_received',
+            'returned' => 'order_returned_date',
+        ];
+
+        if ($this->incentiveStatus === 'all') {
             $ordersQuery->where(function ($query) use ($weekStart, $weekEnd, $rangeStart, $rangeEnd) {
                 $query->where(function ($query) use ($weekStart, $weekEnd) {
                     $query->where('status', 'shipped')
@@ -248,35 +273,49 @@ class ViewDashboard extends Component
                 })->orWhere(function ($query) use ($rangeStart, $rangeEnd) {
                     $query->where('status', 'delivered')
                         ->whereBetween('date_received', [$rangeStart, $rangeEnd]);
+                })->orWhere(function ($query) use ($weekStart, $weekEnd) {
+                    $query->where('status', 'returned')
+                        ->whereBetween('order_returned_date', [$weekStart->toDateString(), $weekEnd->toDateString()]);
+                })->orWhere(function ($query) use ($rangeStart, $rangeEnd) {
+                    $query->whereNotIn('status', ['shipped', 'delivered', 'returned'])
+                        ->whereBetween('created_at', [$rangeStart, $rangeEnd]);
                 });
             });
+        } else {
+            $dateColumn = $dateColumnByStatus[$this->incentiveStatus] ?? 'created_at';
+            $range = in_array($dateColumn, ['order_ship_date', 'order_returned_date'], true)
+                ? [$weekStart->toDateString(), $weekEnd->toDateString()]
+                : [$rangeStart, $rangeEnd];
+
+            $ordersQuery->where('status', $this->incentiveStatus)
+                ->whereBetween($dateColumn, $range);
         }
 
         $assignedProducts = $user->products()->get()->keyBy('id');
 
         foreach ($ordersQuery->get() as $order) {
-            $incentiveDate = $order->status === 'shipped'
-                ? $order->order_ship_date
-                : $order->date_received;
+            if ($order->status === 'shipped') {
+                $incentiveDate = $order->order_ship_date;
+            } elseif ($order->status === 'delivered') {
+                $incentiveDate = $order->date_received;
+            } elseif ($order->status === 'returned') {
+                $incentiveDate = $order->order_returned_date;
+            } else {
+                $incentiveDate = $order->created_at;
+            }
+
             $weekKey = Carbon::parse($incentiveDate)->startOfWeek()->toDateString();
 
-            $weeklyAmounts[$weekKey] += $order->orderItems->sum(function ($orderItem) use ($assignedProducts) {
-                $product = $assignedProducts->get($orderItem->product_id);
-                $wholesalePrice = $product ? (float) $product->pivot->price : 0;
+            if ($order->status === 'returned') {
+                $weeklyAmounts[$weekKey] -= $order->orderItems->sum('quantity') * 15;
+            } else {
+                $weeklyAmounts[$weekKey] += $order->orderItems->sum(function ($orderItem) use ($assignedProducts) {
+                    $product = $assignedProducts->get($orderItem->product_id);
+                    $wholesalePrice = $product ? (float) $product->pivot->price : 0;
 
-                return ((float) $orderItem->price - $wholesalePrice) * (int) $orderItem->quantity;
-            });
-        }
-
-        $returnedOrders = Order::with('orderItems')
-            ->where('user_id', $user->id)
-            ->where('status', 'returned')
-            ->whereBetween('order_returned_date', [$weekStart->toDateString(), $weekEnd->toDateString()])
-            ->get();
-
-        foreach ($returnedOrders as $order) {
-            $weekKey = Carbon::parse($order->order_returned_date)->startOfWeek()->toDateString();
-            $weeklyAmounts[$weekKey] -= $order->orderItems->sum('quantity') * 15;
+                    return ((float) $orderItem->price - $wholesalePrice) * (int) $orderItem->quantity;
+                });
+            }
         }
 
         $this->weeklyIncentiveChartData = [
