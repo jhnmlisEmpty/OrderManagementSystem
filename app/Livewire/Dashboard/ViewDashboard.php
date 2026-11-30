@@ -243,14 +243,14 @@ class ViewDashboard extends Component
 
     private function loadWeeklyIncentiveChartData(User $user)
     {
-        $weekStart = Carbon::now()->startOfWeek()->subWeeks(11);
-        $weekEnd = Carbon::now()->endOfWeek();
+        $weekStart = Carbon::now()->startOfWeek(Carbon::SUNDAY)->subWeeks(11);
+        $weekEnd = Carbon::now()->endOfWeek(Carbon::SATURDAY);
         $rangeStart = $weekStart->copy()->startOfDay();
         $rangeEnd = $weekEnd->copy()->endOfDay();
         $weeklyAmounts = [];
         $weekDates = [];
 
-        for ($date = $weekStart->copy(); $date->lte($weekEnd); $date->addWeek()) {
+        for ($date = $weekStart->copy()->endOfWeek(Carbon::SATURDAY); $date->lte($weekEnd); $date->addWeek()) {
             $weekKey = $date->toDateString();
             $weeklyAmounts[$weekKey] = 0;
             $weekDates[$weekKey] = $date->copy();
@@ -304,7 +304,7 @@ class ViewDashboard extends Component
                 $incentiveDate = $order->created_at;
             }
 
-            $weekKey = Carbon::parse($incentiveDate)->startOfWeek()->toDateString();
+            $weekKey = Carbon::parse($incentiveDate)->endOfWeek(Carbon::SATURDAY)->toDateString();
 
             if ($order->status === 'returned') {
                 $weeklyAmounts[$weekKey] -= $order->orderItems->sum('quantity') * 15;
@@ -320,7 +320,7 @@ class ViewDashboard extends Component
 
         $this->weeklyIncentiveChartData = [
             'labels' => array_map(function ($date) {
-                return $date->format('M j');
+                return $date->format('D, M j');
             }, array_values($weekDates)),
             'values' => array_map(function ($amount) {
                 return round($amount, 2);
