@@ -13,6 +13,7 @@ class ViewDashboard extends Component
 {
     public $orderStats = [];
     public $assignedProductIds;
+    public $priorityStockProducts;
 
     public function mount()
     {
@@ -173,6 +174,24 @@ class ViewDashboard extends Component
                 ->orderBy('stocks', 'asc')
                 ->get();
         }
+
+        $priorityStockQuery = Product::query()
+            ->join('order_items', 'order_items.product_id', '=', 'products.id')
+            ->join('orders', 'orders.id', '=', 'order_items.order_id')
+            ->where('orders.status', 'pending');
+
+        if ($user->role === 'osr' || $user->role === 'affiliate') {
+            $priorityStockQuery->where('orders.user_id', $user->id);
+        }
+
+        $this->priorityStockProducts = $priorityStockQuery
+            ->select('products.id', 'products.name', 'products.code', 'products.stocks')
+            ->selectRaw('SUM(order_items.quantity) AS pending_quantity')
+            ->selectRaw('SUM(order_items.quantity) - products.stocks AS insufficient_quantity')
+            ->groupBy('products.id', 'products.name', 'products.code', 'products.stocks')
+            ->havingRaw('SUM(order_items.quantity) > products.stocks')
+            ->orderByDesc('insufficient_quantity')
+            ->get();
     }
 
     public function render()
@@ -188,6 +207,7 @@ class ViewDashboard extends Component
             'rankedUsers' => $this->rankedUsers,
             'pieChart' => $this->pieChart,
             'lowStockProducts' => $this->lowStockProducts,
+            'priorityStockProducts' => $this->priorityStockProducts,
         ]);
     }
 }

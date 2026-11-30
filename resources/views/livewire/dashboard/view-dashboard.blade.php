@@ -319,6 +319,42 @@
     @endif
     
     <div class="mt-8">
+        <h2 class="text-xl font-bold text-black mb-4">Priority Stock</h2>
+    </div>
+
+    <div class="shadow-lg mt-4 rounded-lg overflow-y-auto overflow-x-auto">
+        <table class="w-full text-sm text-left rtl:text-right text-gray-500 dark:text-gray-400">
+            <thead class="text-xs text-center text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400 sticky top-0 z-10">
+                <tr>
+                    <th scope="col" class="px-6 py-3">Product</th>
+                    <th scope="col" class="px-6 py-3">Code</th>
+                    <th scope="col" class="px-6 py-3">Pending Quantity</th>
+                    <th scope="col" class="px-6 py-3">Available Quantity</th>
+                    <th scope="col" class="px-6 py-3">Insufficient Quantity</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                @forelse ($priorityStockProducts as $product)
+                    <tr class="bg-white border-b dark:bg-gray-800 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600 text-center">
+                        <td class="px-6 py-4 font-medium text-gray-900 dark:text-white">{{ $product->name }}</td>
+                        <td class="px-6 py-4">{{ $product->code }}</td>
+                        <td class="px-6 py-4">{{ $product->pending_quantity }}</td>
+                        <td class="px-6 py-4">{{ $product->stocks }}</td>
+                        <td class="px-6 py-4 font-semibold text-red-600">{{ $product->insufficient_quantity }}</td>
+                    </tr>
+                @empty
+                    <tr class="bg-white dark:bg-gray-800">
+                        <td colspan="5" class="p-4 text-center text-gray-500">
+                            No pending orders have insufficient stock.
+                        </td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+
+    <div class="mt-8">
         <h2 class="text-xl font-bold text-black mb-4">Low Stock Products</h2>
     </div>
 
