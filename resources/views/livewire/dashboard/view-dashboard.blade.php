@@ -154,6 +154,10 @@
                     @error('incentiveToDate') <span class="text-sm text-red-600">{{ $message }}</span> @enderror
                 </div>
             </div>
+            <div class="mb-4 rounded-lg bg-blue-50 p-4">
+                <h3 class="text-sm font-medium text-gray-600">Total Incentive for Selected Range</h3>
+                <p class="mt-1 text-2xl font-bold text-blue-700">₱{{ number_format($totalIncentiveAmount, 2) }}</p>
+            </div>
             <div class="relative mx-auto h-48 w-full max-w-4xl sm:h-56" wire:ignore>
                 <canvas id="weeklyIncentiveChart"></canvas>
             </div>

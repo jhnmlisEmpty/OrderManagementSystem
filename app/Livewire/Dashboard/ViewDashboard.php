@@ -27,6 +27,7 @@ class ViewDashboard extends Component
     public $incentiveFromDate;
     public $incentiveToDate;
     public $weeklyIncentiveChartData = ['labels' => [], 'values' => [], 'period' => 'Weekly'];
+    public $totalIncentiveAmount = 0;
 
     public function mount()
     {
@@ -387,6 +388,7 @@ class ViewDashboard extends Component
             }, array_values($weeklyAmounts)),
             'period' => $periodLabel,
         ];
+        $this->totalIncentiveAmount = round(array_sum($weeklyAmounts), 2);
     }
 
     public function render()
@@ -404,6 +406,7 @@ class ViewDashboard extends Component
             'lowStockProducts' => $this->lowStockProducts,
             'priorityStockProducts' => $this->priorityStockProducts,
             'weeklyIncentiveChartData' => $this->weeklyIncentiveChartData,
+            'totalIncentiveAmount' => $this->totalIncentiveAmount,
         ]);
     }
 }
