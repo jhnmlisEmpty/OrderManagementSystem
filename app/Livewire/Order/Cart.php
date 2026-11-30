@@ -308,7 +308,8 @@ public function mount()
     {
         
         $cartItemsWithProducts = collect($this->cartItems)->map(function ($cartItem) {
-            $cartItem['product'] = Product::find($cartItem['product_id']); 
+            $product = Product::find($cartItem['product_id']);
+            $cartItem['product_stock'] = $product ? $product->stocks : null;
             return $cartItem;
         });
 

@@ -58,8 +58,8 @@
                                 <a href="#">
                                     <h5 class="mb-2 text-md font-bold tracking-tight text-gray-900 dark:text-white">{{ $item['product_name'] ?? 'N/A' }}</h5>
                                 </a>
-                                <p class="mb-1 font-normal text-gray-700 dark:text-gray-400">Stocks: {{ $item['product'] ? $item['product']->stocks : 'N/A' }}</p>
-                                @if($item['product'] && $item['product']->stocks <= 0)
+                                <p class="mb-1 font-normal text-gray-700 dark:text-gray-400">Stocks: {{ $item['product_stock'] ?? 'N/A' }}</p>
+                                @if(isset($item['product_stock']) && $item['product_stock'] <= 0)
                                     <p class="font-semibold text-red-600">No stock available</p>
                                 @endif
                                 @if(auth()->user()->role === 'affiliate' || auth()->user()->role === 'admin' || auth()->user()->role === 'super_admin')
