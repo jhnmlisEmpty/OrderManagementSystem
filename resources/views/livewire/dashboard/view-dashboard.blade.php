@@ -136,7 +136,6 @@
                         <option value="ready_to_ship">Ready to Ship</option>
                         <option value="shipped">Shipped</option>
                         <option value="delivered">Delivered</option>
-                        <option value="canceled">Canceled</option>
                         <option value="returned">Returned</option>
                         <option value="reprocess">Reprocess</option>
                     </select>

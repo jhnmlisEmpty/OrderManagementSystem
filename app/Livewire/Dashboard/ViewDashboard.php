@@ -229,7 +229,6 @@ class ViewDashboard extends Component
             'ready_to_ship',
             'shipped',
             'delivered',
-            'canceled',
             'returned',
             'reprocess',
         ];
@@ -329,7 +328,7 @@ class ViewDashboard extends Component
                     $query->where('status', 'returned')
                         ->whereBetween('order_returned_date', [$startDate->toDateString(), $endDate->toDateString()]);
                 })->orWhere(function ($query) use ($rangeStart, $rangeEnd) {
-                    $query->whereNotIn('status', ['shipped', 'delivered', 'returned'])
+                    $query->whereNotIn('status', ['shipped', 'delivered', 'returned', 'canceled'])
                         ->whereBetween('created_at', [$rangeStart, $rangeEnd]);
                 });
             });
