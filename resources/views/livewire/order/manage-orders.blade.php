@@ -209,6 +209,16 @@
                             </td>
                             <td class="px-6 py-4">
                                 {{ $order->status }}
+                                @if($currentTab === 'pending' && $order->insufficient_stock_products)
+                                    <div class="mt-1 text-red-600">
+                                        <span class="font-semibold">Insufficient stock</span>
+                                        @foreach($order->insufficient_stock_products as $product)
+                                            <div class="text-xs">
+                                                {{ $product['name'] }}: {{ $product['available'] }} available / {{ $product['required'] }} required
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                @endif
                             </td>
                             <td class="px-6 py-4">
                                 @if (auth()->user()->role === 'admin'|| auth()->user()->role === 'super_admin')

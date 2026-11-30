@@ -136,7 +136,7 @@ class ManageOrders extends Component
     {
         $user = auth()->user();
         
-        $ordersQuery = Order::with('customer', 'user')
+        $ordersQuery = Order::with('customer', 'user', 'paymentMethod', 'orderItems.product')
             ->where('status', $this->currentTab)
             ->where(function($query) {
                 $query->where('id', 'like', '%' . $this->search . '%')
@@ -153,6 +153,33 @@ class ManageOrders extends Component
         }
     
         $orders = $ordersQuery->get();
+
+        if ($this->currentTab === 'pending') {
+            foreach ($orders as $order) {
+                $order->setAttribute(
+                    'insufficient_stock_products',
+                    $order->orderItems
+                        ->groupBy('product_id')
+                        ->map(function ($items) {
+                            $product = $items->first()->product;
+                            $requiredQuantity = $items->sum('quantity');
+
+                            if (!$product || $product->stocks >= $requiredQuantity) {
+                                return null;
+                            }
+
+                            return [
+                                'name' => $product->name,
+                                'available' => $product->stocks,
+                                'required' => $requiredQuantity,
+                            ];
+                        })
+                        ->filter()
+                        ->values()
+                        ->all()
+                );
+            }
+        }
     
         return view('livewire.order.manage-orders', [
             'orders' => $orders,
