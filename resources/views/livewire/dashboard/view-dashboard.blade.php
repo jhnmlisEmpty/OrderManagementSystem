@@ -326,6 +326,7 @@
         <table class="w-full text-sm text-left rtl:text-right text-gray-500 dark:text-gray-400">
             <thead class="text-xs text-center text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400 sticky top-0 z-10">
                 <tr>
+                    <th scope="col" class="px-6 py-3">Image</th>
                     <th scope="col" class="px-6 py-3">Product</th>
                     <th scope="col" class="px-6 py-3">Code</th>
                     <th scope="col" class="px-6 py-3">Pending Quantity</th>
@@ -337,6 +338,9 @@
             <tbody>
                 @forelse ($priorityStockProducts as $product)
                     <tr class="bg-white border-b dark:bg-gray-800 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600 text-center">
+                        <td class="w-44 p-4">
+                            <img src="{{ asset('storage/' . $product->image) }}" alt="{{ $product->name }}" class="h-16 w-16 rounded-lg object-cover mx-auto">
+                        </td>
                         <td class="px-6 py-4 font-medium text-gray-900 dark:text-white">{{ $product->name }}</td>
                         <td class="px-6 py-4">{{ $product->code }}</td>
                         <td class="px-6 py-4">{{ $product->pending_quantity }}</td>
@@ -345,7 +349,7 @@
                     </tr>
                 @empty
                     <tr class="bg-white dark:bg-gray-800">
-                        <td colspan="5" class="p-4 text-center text-gray-500">
+                        <td colspan="6" class="p-4 text-center text-gray-500">
                             No pending orders have insufficient stock.
                         </td>
                     </tr>

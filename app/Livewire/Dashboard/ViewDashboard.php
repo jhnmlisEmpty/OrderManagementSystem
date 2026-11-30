@@ -185,10 +185,10 @@ class ViewDashboard extends Component
         }
 
         $this->priorityStockProducts = $priorityStockQuery
-            ->select('products.id', 'products.name', 'products.code', 'products.stocks')
+            ->select('products.id', 'products.name', 'products.code', 'products.image', 'products.stocks')
             ->selectRaw('SUM(order_items.quantity) AS pending_quantity')
             ->selectRaw('SUM(order_items.quantity) - products.stocks AS insufficient_quantity')
-            ->groupBy('products.id', 'products.name', 'products.code', 'products.stocks')
+            ->groupBy('products.id', 'products.name', 'products.code', 'products.image', 'products.stocks')
             ->havingRaw('SUM(order_items.quantity) > products.stocks')
             ->orderByDesc('insufficient_quantity')
             ->get();
