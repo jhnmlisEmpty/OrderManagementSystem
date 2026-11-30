@@ -14,6 +14,8 @@ class ViewDashboard extends Component
     public $orderStats = [];
     public $assignedProductIds;
     public $priorityStockProducts;
+    public $incentiveStatus = 'all';
+    public $weeklyIncentiveChartData = ['labels' => [], 'values' => []];
 
     public function mount()
     {
@@ -192,6 +194,99 @@ class ViewDashboard extends Component
             ->havingRaw('SUM(order_items.quantity) > products.stocks')
             ->orderByDesc('insufficient_quantity')
             ->get();
+
+        if ($user->role === 'affiliate') {
+            $this->loadWeeklyIncentiveChartData($user);
+        }
+    }
+
+    public function updatedIncentiveStatus($status)
+    {
+        if (!in_array($status, ['all', 'delivered'], true)) {
+            $this->incentiveStatus = 'all';
+        }
+
+        $user = auth()->user();
+
+        if ($user->role === 'affiliate') {
+            $this->loadWeeklyIncentiveChartData($user);
+        }
+
+        $this->dispatch(
+            'weekly-incentive-chart-updated',
+            labels: $this->weeklyIncentiveChartData['labels'],
+            values: $this->weeklyIncentiveChartData['values']
+        );
+    }
+
+    private function loadWeeklyIncentiveChartData(User $user)
+    {
+        $weekStart = Carbon::now()->startOfWeek()->subWeeks(11);
+        $weekEnd = Carbon::now()->endOfWeek();
+        $rangeStart = $weekStart->copy()->startOfDay();
+        $rangeEnd = $weekEnd->copy()->endOfDay();
+        $weeklyAmounts = [];
+        $weekDates = [];
+
+        for ($date = $weekStart->copy(); $date->lte($weekEnd); $date->addWeek()) {
+            $weekKey = $date->toDateString();
+            $weeklyAmounts[$weekKey] = 0;
+            $weekDates[$weekKey] = $date->copy();
+        }
+
+        $ordersQuery = Order::with('orderItems')
+            ->where('user_id', $user->id);
+
+        if ($this->incentiveStatus === 'delivered') {
+            $ordersQuery->where('status', 'delivered')
+                ->whereBetween('date_received', [$rangeStart, $rangeEnd]);
+        } else {
+            $ordersQuery->where(function ($query) use ($weekStart, $weekEnd, $rangeStart, $rangeEnd) {
+                $query->where(function ($query) use ($weekStart, $weekEnd) {
+                    $query->where('status', 'shipped')
+                        ->whereBetween('order_ship_date', [$weekStart->toDateString(), $weekEnd->toDateString()]);
+                })->orWhere(function ($query) use ($rangeStart, $rangeEnd) {
+                    $query->where('status', 'delivered')
+                        ->whereBetween('date_received', [$rangeStart, $rangeEnd]);
+                });
+            });
+        }
+
+        $assignedProducts = $user->products()->get()->keyBy('id');
+
+        foreach ($ordersQuery->get() as $order) {
+            $incentiveDate = $order->status === 'shipped'
+                ? $order->order_ship_date
+                : $order->date_received;
+            $weekKey = Carbon::parse($incentiveDate)->startOfWeek()->toDateString();
+
+            $weeklyAmounts[$weekKey] += $order->orderItems->sum(function ($orderItem) use ($assignedProducts) {
+                $product = $assignedProducts->get($orderItem->product_id);
+                $wholesalePrice = $product ? (float) $product->pivot->price : 0;
+
+                return ((float) $orderItem->price - $wholesalePrice) * (int) $orderItem->quantity;
+            });
+        }
+
+        $returnedOrders = Order::with('orderItems')
+            ->where('user_id', $user->id)
+            ->where('status', 'returned')
+            ->whereBetween('order_returned_date', [$weekStart->toDateString(), $weekEnd->toDateString()])
+            ->get();
+
+        foreach ($returnedOrders as $order) {
+            $weekKey = Carbon::parse($order->order_returned_date)->startOfWeek()->toDateString();
+            $weeklyAmounts[$weekKey] -= $order->orderItems->sum('quantity') * 15;
+        }
+
+        $this->weeklyIncentiveChartData = [
+            'labels' => array_map(function ($date) {
+                return $date->format('M j');
+            }, array_values($weekDates)),
+            'values' => array_map(function ($amount) {
+                return round($amount, 2);
+            }, array_values($weeklyAmounts)),
+        ];
     }
 
     public function render()
@@ -208,6 +303,7 @@ class ViewDashboard extends Component
             'pieChart' => $this->pieChart,
             'lowStockProducts' => $this->lowStockProducts,
             'priorityStockProducts' => $this->priorityStockProducts,
+            'weeklyIncentiveChartData' => $this->weeklyIncentiveChartData,
         ]);
     }
 }

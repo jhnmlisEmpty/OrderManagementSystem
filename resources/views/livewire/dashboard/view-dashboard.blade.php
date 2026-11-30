@@ -121,6 +121,66 @@
         </div>
     </div>
     @endif
+
+    @if (auth()->user()->role === 'affiliate')
+        <section class="mt-8 rounded-lg bg-white p-4 shadow-lg">
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-4">
+                <h2 class="text-xl font-bold text-black">Weekly Incentive</h2>
+                <div>
+                    <label for="incentive-status" class="mr-2 text-sm font-medium text-gray-700">Order Status</label>
+                    <select id="incentive-status" wire:model.live="incentiveStatus" class="rounded-md border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                        <option value="all">All (Shipped and Delivered)</option>
+                        <option value="delivered">Delivered</option>
+                    </select>
+                </div>
+            </div>
+            <div wire:ignore>
+                <canvas id="weeklyIncentiveChart"></canvas>
+            </div>
+        </section>
+
+        @script
+            <script>
+                const weeklyIncentiveData = @json($weeklyIncentiveChartData);
+                const weeklyIncentiveChart = new Chart(
+                    document.getElementById('weeklyIncentiveChart'),
+                    {
+                        type: 'line',
+                        data: {
+                            labels: weeklyIncentiveData.labels,
+                            datasets: [{
+                                label: 'Weekly Incentive (PHP)',
+                                data: weeklyIncentiveData.values,
+                                borderColor: 'rgb(37, 99, 235)',
+                                backgroundColor: 'rgba(37, 99, 235, 0.15)',
+                                tension: 0.25,
+                                fill: true,
+                            }],
+                        },
+                        options: {
+                            responsive: true,
+                            scales: {
+                                y: {
+                                    beginAtZero: true,
+                                    ticks: {
+                                        callback: function (value) {
+                                            return '₱' + value;
+                                        },
+                                    },
+                                },
+                            },
+                        },
+                    }
+                );
+
+                $wire.on('weekly-incentive-chart-updated', (event) => {
+                    weeklyIncentiveChart.data.labels = event.labels;
+                    weeklyIncentiveChart.data.datasets[0].data = event.values;
+                    weeklyIncentiveChart.update();
+                });
+            </script>
+        @endscript
+    @endif
     
     <div class="mt-8">
         <h2 class="text-xl font-bold text-black mb-4">Order Overview</h2>
