@@ -24,11 +24,20 @@ class ViewDashboard extends Component
     public $assignedProductIds;
     public $priorityStockProducts;
     public $incentiveStatus = 'all';
+    public $incentiveFromDate;
+    public $incentiveToDate;
     public $weeklyIncentiveChartData = ['labels' => [], 'values' => []];
 
     public function mount()
     {
         $user = auth()->user();
+        $this->incentiveFromDate = Carbon::now()
+            ->startOfWeek(Carbon::SUNDAY)
+            ->subWeeks(11)
+            ->toDateString();
+        $this->incentiveToDate = Carbon::now()
+            ->endOfWeek(Carbon::SATURDAY)
+            ->toDateString();
 
         $ordersQuery = Order::query();
 
@@ -228,6 +237,26 @@ class ViewDashboard extends Component
             $this->incentiveStatus = 'all';
         }
 
+        $this->refreshWeeklyIncentiveChart();
+    }
+
+    public function updatedIncentiveFromDate()
+    {
+        $this->refreshWeeklyIncentiveChart();
+    }
+
+    public function updatedIncentiveToDate()
+    {
+        $this->refreshWeeklyIncentiveChart();
+    }
+
+    private function refreshWeeklyIncentiveChart()
+    {
+        $this->validate([
+            'incentiveFromDate' => 'required|date',
+            'incentiveToDate' => 'required|date|after_or_equal:incentiveFromDate',
+        ]);
+
         $user = auth()->user();
 
         if ($user->role === 'affiliate') {
@@ -243,14 +272,18 @@ class ViewDashboard extends Component
 
     private function loadWeeklyIncentiveChartData(User $user)
     {
-        $weekStart = Carbon::now()->startOfWeek(Carbon::SUNDAY)->subWeeks(11);
-        $weekEnd = Carbon::now()->endOfWeek(Carbon::SATURDAY);
+        $weekStart = Carbon::parse($this->incentiveFromDate);
+        $weekEnd = Carbon::parse($this->incentiveToDate);
         $rangeStart = $weekStart->copy()->startOfDay();
         $rangeEnd = $weekEnd->copy()->endOfDay();
         $weeklyAmounts = [];
         $weekDates = [];
 
-        for ($date = $weekStart->copy()->endOfWeek(Carbon::SATURDAY); $date->lte($weekEnd); $date->addWeek()) {
+        for (
+            $date = $weekStart->copy()->endOfWeek(Carbon::SATURDAY);
+            $date->lte($weekEnd->copy()->endOfWeek(Carbon::SATURDAY));
+            $date->addWeek()
+        ) {
             $weekKey = $date->toDateString();
             $weeklyAmounts[$weekKey] = 0;
             $weekDates[$weekKey] = $date->copy();

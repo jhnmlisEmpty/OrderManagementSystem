@@ -142,6 +142,18 @@
                     </select>
                 </div>
             </div>
+            <div class="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                    <label for="incentive-from-date" class="block text-sm font-medium text-gray-700">From</label>
+                    <input id="incentive-from-date" type="date" wire:model.live="incentiveFromDate" class="mt-1 block w-full rounded-md border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                    @error('incentiveFromDate') <span class="text-sm text-red-600">{{ $message }}</span> @enderror
+                </div>
+                <div>
+                    <label for="incentive-to-date" class="block text-sm font-medium text-gray-700">To</label>
+                    <input id="incentive-to-date" type="date" wire:model.live="incentiveToDate" class="mt-1 block w-full rounded-md border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                    @error('incentiveToDate') <span class="text-sm text-red-600">{{ $message }}</span> @enderror
+                </div>
+            </div>
             <div class="relative mx-auto h-48 w-full max-w-4xl sm:h-56" wire:ignore>
                 <canvas id="weeklyIncentiveChart"></canvas>
             </div>
