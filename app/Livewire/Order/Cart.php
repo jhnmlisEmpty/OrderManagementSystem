@@ -152,7 +152,6 @@ public function mount()
 
         $totalFromItems = 0;
         $full_amount = 0;
-        $productQuantities = [];
 
         foreach ($this->cartItems as $index => $cartItem) {
             $price = (float) $cartItem['price'];
@@ -160,22 +159,12 @@ public function mount()
             $quantity = (int) $cartItem['quantity'];
             $productId = $cartItem['product_id'];
             $packagingId = $cartItem['packaging_id'];
-    
-            if (!isset($productQuantities[$productId])) {
-                $productQuantities[$productId] = 0;
-            }
-            $productQuantities[$productId] += $quantity;
-    
+
             $product = Product::find($productId);
             $packaging = Packaging::find($packagingId);
     
             if (!$product) {
                 $this->addError('cartItems.' . $index . '.product_id', 'Product not found.');
-                return;
-            }
-
-            if ($productQuantities[$productId] > (int)$product->stocks) {
-               $this->addError('cartItems.' . $index . '.quantity', 'Insufficient stock for product: ' . $product->name);
                 return;
             }
 
