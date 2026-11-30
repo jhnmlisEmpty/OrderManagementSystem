@@ -26,7 +26,7 @@ class ViewDashboard extends Component
     public $incentiveStatus = 'all';
     public $incentiveFromDate;
     public $incentiveToDate;
-    public $weeklyIncentiveChartData = ['labels' => [], 'values' => []];
+    public $weeklyIncentiveChartData = ['labels' => [], 'values' => [], 'period' => 'Weekly'];
 
     public function mount()
     {
@@ -266,27 +266,45 @@ class ViewDashboard extends Component
         $this->dispatch(
             'weekly-incentive-chart-updated',
             labels: $this->weeklyIncentiveChartData['labels'],
-            values: $this->weeklyIncentiveChartData['values']
+            values: $this->weeklyIncentiveChartData['values'],
+            period: $this->weeklyIncentiveChartData['period']
         );
     }
 
     private function loadWeeklyIncentiveChartData(User $user)
     {
-        $weekStart = Carbon::parse($this->incentiveFromDate);
-        $weekEnd = Carbon::parse($this->incentiveToDate);
-        $rangeStart = $weekStart->copy()->startOfDay();
-        $rangeEnd = $weekEnd->copy()->endOfDay();
+        $startDate = Carbon::parse($this->incentiveFromDate)->startOfDay();
+        $endDate = Carbon::parse($this->incentiveToDate)->startOfDay();
+        $rangeStart = $startDate->copy();
+        $rangeEnd = $endDate->copy()->endOfDay();
+        $rangeDays = $startDate->diffInDays($endDate) + 1;
+        $granularity = $rangeDays <= 31 ? 'daily' : ($rangeDays > 365 ? 'monthly' : 'weekly');
+        $periodLabel = ucfirst($granularity);
         $weeklyAmounts = [];
         $weekDates = [];
 
-        for (
-            $date = $weekStart->copy()->endOfWeek(Carbon::SATURDAY);
-            $date->lte($weekEnd->copy()->endOfWeek(Carbon::SATURDAY));
-            $date->addWeek()
-        ) {
-            $weekKey = $date->toDateString();
-            $weeklyAmounts[$weekKey] = 0;
-            $weekDates[$weekKey] = $date->copy();
+        if ($granularity === 'daily') {
+            for ($date = $startDate->copy(); $date->lte($endDate); $date->addDay()) {
+                $bucketKey = $date->toDateString();
+                $weeklyAmounts[$bucketKey] = 0;
+                $weekDates[$bucketKey] = $date->copy();
+            }
+        } elseif ($granularity === 'monthly') {
+            for ($date = $startDate->copy()->startOfMonth(); $date->lte($endDate); $date->addMonth()) {
+                $bucketKey = $date->format('Y-m');
+                $weeklyAmounts[$bucketKey] = 0;
+                $weekDates[$bucketKey] = $date->copy();
+            }
+        } else {
+            for (
+                $date = $startDate->copy()->endOfWeek(Carbon::SATURDAY);
+                $date->lte($endDate->copy()->endOfWeek(Carbon::SATURDAY));
+                $date->addWeek()
+            ) {
+                $bucketKey = $date->toDateString();
+                $weeklyAmounts[$bucketKey] = 0;
+                $weekDates[$bucketKey] = $date->copy();
+            }
         }
 
         $ordersQuery = Order::with('orderItems')
@@ -299,16 +317,16 @@ class ViewDashboard extends Component
         ];
 
         if ($this->incentiveStatus === 'all') {
-            $ordersQuery->where(function ($query) use ($weekStart, $weekEnd, $rangeStart, $rangeEnd) {
-                $query->where(function ($query) use ($weekStart, $weekEnd) {
+            $ordersQuery->where(function ($query) use ($startDate, $endDate, $rangeStart, $rangeEnd) {
+                $query->where(function ($query) use ($startDate, $endDate) {
                     $query->where('status', 'shipped')
-                        ->whereBetween('order_ship_date', [$weekStart->toDateString(), $weekEnd->toDateString()]);
+                        ->whereBetween('order_ship_date', [$startDate->toDateString(), $endDate->toDateString()]);
                 })->orWhere(function ($query) use ($rangeStart, $rangeEnd) {
                     $query->where('status', 'delivered')
                         ->whereBetween('date_received', [$rangeStart, $rangeEnd]);
-                })->orWhere(function ($query) use ($weekStart, $weekEnd) {
+                })->orWhere(function ($query) use ($startDate, $endDate) {
                     $query->where('status', 'returned')
-                        ->whereBetween('order_returned_date', [$weekStart->toDateString(), $weekEnd->toDateString()]);
+                        ->whereBetween('order_returned_date', [$startDate->toDateString(), $endDate->toDateString()]);
                 })->orWhere(function ($query) use ($rangeStart, $rangeEnd) {
                     $query->whereNotIn('status', ['shipped', 'delivered', 'returned'])
                         ->whereBetween('created_at', [$rangeStart, $rangeEnd]);
@@ -317,7 +335,7 @@ class ViewDashboard extends Component
         } else {
             $dateColumn = $dateColumnByStatus[$this->incentiveStatus] ?? 'created_at';
             $range = in_array($dateColumn, ['order_ship_date', 'order_returned_date'], true)
-                ? [$weekStart->toDateString(), $weekEnd->toDateString()]
+                ? [$startDate->toDateString(), $endDate->toDateString()]
                 : [$rangeStart, $rangeEnd];
 
             $ordersQuery->where('status', $this->incentiveStatus)
@@ -337,12 +355,19 @@ class ViewDashboard extends Component
                 $incentiveDate = $order->created_at;
             }
 
-            $weekKey = Carbon::parse($incentiveDate)->endOfWeek(Carbon::SATURDAY)->toDateString();
+            $incentiveDate = Carbon::parse($incentiveDate);
+            if ($granularity === 'daily') {
+                $bucketKey = $incentiveDate->toDateString();
+            } elseif ($granularity === 'monthly') {
+                $bucketKey = $incentiveDate->format('Y-m');
+            } else {
+                $bucketKey = $incentiveDate->endOfWeek(Carbon::SATURDAY)->toDateString();
+            }
 
             if ($order->status === 'returned') {
-                $weeklyAmounts[$weekKey] -= $order->orderItems->sum('quantity') * 15;
+                $weeklyAmounts[$bucketKey] -= $order->orderItems->sum('quantity') * 15;
             } else {
-                $weeklyAmounts[$weekKey] += $order->orderItems->sum(function ($orderItem) use ($assignedProducts) {
+                $weeklyAmounts[$bucketKey] += $order->orderItems->sum(function ($orderItem) use ($assignedProducts) {
                     $product = $assignedProducts->get($orderItem->product_id);
                     $wholesalePrice = $product ? (float) $product->pivot->price : 0;
 
@@ -352,12 +377,15 @@ class ViewDashboard extends Component
         }
 
         $this->weeklyIncentiveChartData = [
-            'labels' => array_map(function ($date) {
-                return $date->format('D, M j');
+            'labels' => array_map(function ($date) use ($granularity) {
+                return $granularity === 'monthly'
+                    ? $date->format('M Y')
+                    : $date->format('D, M j');
             }, array_values($weekDates)),
             'values' => array_map(function ($amount) {
                 return round($amount, 2);
             }, array_values($weeklyAmounts)),
+            'period' => $periodLabel,
         ];
     }
 
