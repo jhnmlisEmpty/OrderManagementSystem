@@ -196,6 +196,7 @@
                     <option value="PixWatch">PixWatch</option>
                     <option value="Detoxime">Detoxime</option>
                     <option value="Elevate Watch">Elevate Watch</option>
+                    <option value="Kizo Timepeices">Kizo Timepeices</option>
                 </select>
                 @error('page') <span class="text-red-500 text-sm">{{ $message }}</span> @enderror
             </div>
