@@ -430,7 +430,7 @@
                         <td class="px-6 py-4">{{ $product->code }}</td>
                         <td class="px-6 py-4">{{ $product->pending_quantity }}</td>
                         <td class="px-6 py-4">{{ $product->stocks }}</td>
-                        <td class="px-6 py-4 font-semibold text-red-600">{{ $product->insufficient_quantity }}</td>
+                        <td class="px-6 py-4 font-semibold text-yellow-600">{{ $product->insufficient_quantity }}</td>
                     </tr>
                 @empty
                     <tr class="bg-white dark:bg-gray-800">
