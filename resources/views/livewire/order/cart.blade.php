@@ -63,7 +63,7 @@
                 </div>
             </div>
             <p class="text-sm text-gray-600">
-                Showing {{ count($visibleCartItems) }} of {{ count($cartItems) }} items. Totals include all cart items.
+                Showing {{ $visibleCartItemCount }} of {{ $cartItemCount }} items. Totals include all cart items.
             </p>
         </div>
         @forelse($visibleCartItems as $index => $item)

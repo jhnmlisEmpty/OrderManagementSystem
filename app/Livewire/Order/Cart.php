@@ -338,6 +338,8 @@ public function mount()
         return view('livewire.order.cart', [
             'cartItems' => $cartItemsWithProducts,
             'visibleCartItems' => $visibleCartItems,
+            'visibleCartItemCount' => $visibleCartItems->count(),
+            'cartItemCount' => $cartItemsWithProducts->count(),
             'productTypes' => $productTypes,
             'packagings' => $this->packagings, 
         ]);
