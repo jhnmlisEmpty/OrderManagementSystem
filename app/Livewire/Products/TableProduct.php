@@ -13,6 +13,7 @@ class TableProduct extends Component
     use WithPagination;
     
     public $search = '';  
+    public $productTypeFilter = '';
     public $product;
     public $assignedProductIds;
     public $user;
@@ -66,28 +67,37 @@ class TableProduct extends Component
 
     public function render()
     {
+        $query = Product::query();
+
         if ($this->user->role === 'affiliate') {
             $assignedProductIds = $this->user->products->pluck('id')->toArray();
-            $products = Product::whereIn('id', $assignedProductIds)
-                ->where(function ($query) {
-                    $query->where('name', 'like', '%' . $this->search . '%')
-                          ->orWhere('code', 'like', '%' . $this->search . '%');
-                })
-                ->orderBy('product_type')
-                ->orderBy('stocks', 'asc')
-                ->get();
-        } else {
-            $products = Product::where(function ($query) {
+            $query->whereIn('id', $assignedProductIds);
+        }
+
+        $productTypes = (clone $query)
+            ->whereNotNull('product_type')
+            ->distinct()
+            ->orderBy('product_type')
+            ->pluck('product_type');
+
+        $productsQuery = clone $query;
+
+        if ($this->productTypeFilter !== '') {
+            $productsQuery->where('product_type', $this->productTypeFilter);
+        }
+
+        $products = $productsQuery
+            ->where(function ($query) {
                 $query->where('name', 'like', '%' . $this->search . '%')
                       ->orWhere('code', 'like', '%' . $this->search . '%');
             })
             ->orderBy('product_type')
             ->orderBy('stocks', 'asc')
             ->get();
-        }
 
         return view('livewire.products.table-product', [
             'products' => $products,
+            'productTypes' => $productTypes,
         ]);
     }
 }

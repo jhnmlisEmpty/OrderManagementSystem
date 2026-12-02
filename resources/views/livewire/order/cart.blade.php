@@ -43,9 +43,32 @@
 
         <!-- Order Items -->
         <h3 class="text-2xl text-center font-bold mb-2">Order Items</h3>
-        @foreach($cartItems as $index => $item)
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape.window="open = false">
+                <button type="button" @click="open = !open" class="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm text-gray-900 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    Sort by Type: {{ $productTypeFilter === '' ? 'All' : $productTypeFilter }}
+                    <svg class="h-4 w-4" aria-hidden="true" fill="none" viewBox="0 0 10 6">
+                        <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 4 4 4-4"/>
+                    </svg>
+                </button>
+                <div x-show="open" style="display: none;" class="absolute left-0 z-20 mt-2 max-h-60 w-56 overflow-y-auto rounded-lg border border-gray-200 bg-white py-1 shadow-lg">
+                    <button type="button" data-product-type="" @click="$wire.set('productTypeFilter', $el.dataset.productType); open = false" class="block w-full px-4 py-2 text-left text-sm hover:bg-gray-100">
+                        All Product Types
+                    </button>
+                    @foreach($productTypes as $productType)
+                        <button type="button" data-product-type="{{ $productType }}" @click="$wire.set('productTypeFilter', $el.dataset.productType); open = false" class="block w-full px-4 py-2 text-left text-sm hover:bg-gray-100">
+                            {{ $productType }}
+                        </button>
+                    @endforeach
+                </div>
+            </div>
+            <p class="text-sm text-gray-600">
+                Showing {{ $visibleCartItems->count() }} of {{ $cartItems->count() }} items. Totals include all cart items.
+            </p>
+        </div>
+        @forelse($visibleCartItems as $index => $item)
             <div class="mb-8 shadow-lg border rounded p-4">
-                <h3 class="text-sm font-bold mb-2">Order Item #{{ $index + 1 }}</h3>
+                <h3 class="text-sm font-bold mb-2">Order Item #{{ $loop->iteration }}</h3>
                 <div class="grid grid-cols-2 gap-4">
                     <div>
                         <div class="mt-4 max-w-full p-6 bg-white border border-gray-200 rounded-lg shadow dark:bg-gray-800 dark:border-gray-700 flex">
@@ -145,7 +168,11 @@
                     </button>
                 </div>
             </div>
-        @endforeach
+        @empty
+            <p class="mb-8 p-4 text-center text-gray-500 border rounded">
+                 No cart items match the selected product type.
+            </p>
+        @endforelse
 
         
 

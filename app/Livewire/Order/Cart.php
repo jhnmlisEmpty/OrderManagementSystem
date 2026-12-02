@@ -45,6 +45,7 @@ class Cart extends Component
 
     public $cartItems = [];
     public $packagings = [];
+    public $productTypeFilter = '';
 
     protected $rules = [
         'customer_name' => 'required|string|max:255',
@@ -324,9 +325,20 @@ public function mount()
             $cartItem['product_stock'] = $product ? $product->stocks : null;
             return $cartItem;
         });
+        $productTypes = Product::query()
+            ->whereNotNull('product_type')
+            ->distinct()
+            ->orderBy('product_type')
+            ->pluck('product_type');
+        $visibleCartItems = $cartItemsWithProducts->filter(function ($cartItem) {
+            return $this->productTypeFilter === ''
+                || strcasecmp($cartItem['product_type'] ?? '', $this->productTypeFilter) === 0;
+        });
 
         return view('livewire.order.cart', [
             'cartItems' => $cartItemsWithProducts,
+            'visibleCartItems' => $visibleCartItems,
+            'productTypes' => $productTypes,
             'packagings' => $this->packagings, 
         ]);
     }

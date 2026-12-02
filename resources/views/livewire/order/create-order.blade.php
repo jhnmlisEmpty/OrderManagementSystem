@@ -27,7 +27,6 @@
                     />
                 </div>                
             </div>
-
             <div>
                 @if ($cartCount > 0)
                     <a href="{{ auth()->user()->role === 'production' ? route('create.orderPlatform') : route('cart.order') }}" 
@@ -66,6 +65,21 @@
             </div>
 
         </div>
+    </div>
+    <div class="mt-4 flex flex-wrap items-center gap-2">
+        <span class="mr-2 text-sm font-medium text-gray-700">Sort by product type:</span>
+        <button type="button" data-product-type="" @click="$wire.set('productTypeFilter', $el.dataset.productType)"
+            aria-pressed="{{ $productTypeFilter === '' ? 'true' : 'false' }}"
+            class="{{ $productTypeFilter === '' ? 'bg-blue-700 text-white' : 'border border-gray-300 bg-white text-gray-700 hover:bg-gray-100' }} rounded-lg px-4 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500">
+            All Types
+        </button>
+        @foreach($productTypes as $productType)
+            <button type="button" data-product-type="{{ $productType }}" @click="$wire.set('productTypeFilter', $el.dataset.productType)"
+                aria-pressed="{{ $productTypeFilter === $productType ? 'true' : 'false' }}"
+                class="{{ $productTypeFilter === $productType ? 'bg-blue-700 text-white' : 'border border-gray-300 bg-white text-gray-700 hover:bg-gray-100' }} rounded-lg px-4 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500">
+                {{ $productType }}
+            </button>
+        @endforeach
     </div>
     @if($products->isEmpty())
         <p colspan="5" class="p-4 mt-6 text-center text-gray-500">

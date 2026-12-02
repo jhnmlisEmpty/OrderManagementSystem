@@ -14,6 +14,7 @@ class CreateOrder extends Component
     use LivewireAlert;
 
     public $search = '';
+    public $productTypeFilter = '';
     
     public $cartCount;
 
@@ -41,29 +42,32 @@ class CreateOrder extends Component
     {
         $user = Auth::user();
 
-        if ($user->role === 'affiliate') {
-            // Retrieve products assigned to the user with the pivot price
-            $products = $user->products()
-                ->where(function ($query) {
-                    $query->where('name', 'like', '%' . $this->search . '%')
-                        ->orWhere('code', 'like', '%' . $this->search . '%');
-                })
-                ->orderBy('product_type')
-                ->orderBy('stocks', 'desc')
-                ->get();
-        } else {
-            // Retrieve all products for admin or other roles
-            $products = Product::where(function ($query) {
+        $query = $user->role === 'affiliate'
+            ? $user->products()
+            : Product::query();
+
+        $productTypes = (clone $query)
+            ->whereNotNull('product_type')
+            ->distinct()
+            ->orderBy('product_type')
+            ->pluck('product_type');
+
+        if ($this->productTypeFilter !== '') {
+            $query->where('product_type', $this->productTypeFilter);
+        }
+
+        $products = $query
+            ->where(function ($query) {
                 $query->where('name', 'like', '%' . $this->search . '%')
                     ->orWhere('code', 'like', '%' . $this->search . '%');
             })
             ->orderBy('product_type')
             ->orderBy('stocks', 'desc')
             ->get();
-        }
 
         return view('livewire.order.create-order', [
             'products' => $products,
+            'productTypes' => $productTypes,
         ]);
     }
 }

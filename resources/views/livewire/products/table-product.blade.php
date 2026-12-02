@@ -28,6 +28,24 @@
                         />
                     </div>                
                 </div>
+                <div class="relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape.window="open = false">
+                    <button type="button" @click="open = !open" class="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-gray-50 px-4 py-2 text-sm text-gray-900 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        Sort by Type: {{ $productTypeFilter === '' ? 'All' : $productTypeFilter }}
+                        <svg class="h-4 w-4" aria-hidden="true" fill="none" viewBox="0 0 10 6">
+                            <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 4 4 4-4"/>
+                        </svg>
+                    </button>
+                    <div x-show="open" style="display: none;" class="absolute right-0 z-20 mt-2 max-h-60 w-56 overflow-y-auto rounded-lg border border-gray-200 bg-white py-1 shadow-lg">
+                        <button type="button" data-product-type="" @click="$wire.set('productTypeFilter', $el.dataset.productType); open = false" class="block w-full px-4 py-2 text-left text-sm hover:bg-gray-100">
+                            All Product Types
+                        </button>
+                        @foreach($productTypes as $productType)
+                            <button type="button" data-product-type="{{ $productType }}" @click="$wire.set('productTypeFilter', $el.dataset.productType); open = false" class="block w-full px-4 py-2 text-left text-sm hover:bg-gray-100">
+                                {{ $productType }}
+                            </button>
+                        @endforeach
+                    </div>
+                </div>
                 @if (auth()->user()->role === 'admin' || auth()->user()->role === 'super_admin'  || auth()->user()->role === 'production')
                 <div>
                     <a href="{{ route('add.product') }}" 
