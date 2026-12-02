@@ -19,6 +19,8 @@ class AddProduct extends Component
     public $stocks;
     public $category;
     public $product_type;
+    public $isAddingProductType = false;
+    public $newProductType = '';
     public $price = 0;
 
     protected $rules = [
@@ -32,8 +34,18 @@ class AddProduct extends Component
 
     public function addProduct()
     {
-        
-        $this->validate();
+        $rules = $this->rules;
+
+        if ($this->isAddingProductType) {
+            unset($rules['product_type']);
+            $rules['newProductType'] = 'required|string|max:255';
+        }
+
+        $this->validate($rules);
+
+        $productType = $this->isAddingProductType
+            ? trim($this->newProductType)
+            : $this->product_type;
 
         $imagePath = $this->image->store('products', 'public');
 
@@ -44,7 +56,7 @@ class AddProduct extends Component
             'stocks' => $this->stocks,
             'price' => $this->price,
             'category' => $this->category,
-            'product_type' => $this->product_type,
+            'product_type' => $productType,
         ]);
 
         $this->reset();

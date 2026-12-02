@@ -21,6 +21,8 @@ class UpdateProduct extends Component
     public $stocks;
     public $category;
     public $product_type;
+    public $isAddingProductType = false;
+    public $newProductType = '';
 
     protected $rules = [
         'name' => 'required|string|max:255',
@@ -65,10 +67,21 @@ class UpdateProduct extends Component
 
     public function confirmUpdate()
     {
-        $this->validate([
+        $rules = [
             'code' => 'required|string|max:255|unique:products,code,' . $this->productId,
-            'product_type' => 'required|string|max:255',
-        ]);
+        ];
+
+        if ($this->isAddingProductType) {
+            $rules['newProductType'] = 'required|string|max:255';
+        } else {
+            $rules['product_type'] = 'required|string|max:255';
+        }
+
+        $this->validate($rules);
+
+        $productType = $this->isAddingProductType
+            ? trim($this->newProductType)
+            : $this->product_type;
 
         $product = Product::find($this->productId);
 
@@ -83,7 +96,7 @@ class UpdateProduct extends Component
             'stocks' => $this->stocks,
             'image' => $product->image,
             'category' => $this->category,
-            'product_type' => $this->product_type,
+            'product_type' => $productType,
         ]);
 
         $this->alert('success', 'New Product Added Successfully', [
