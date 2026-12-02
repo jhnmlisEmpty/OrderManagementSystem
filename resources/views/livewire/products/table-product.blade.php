@@ -55,6 +55,9 @@
                             Code
                         </th>
                         <th scope="col" class="px-6 py-3">
+                            Product Type
+                        </th>
+                        <th scope="col" class="px-6 py-3">
                             Stock
                         </th>   
                         @if($user->role === 'affiliate')
@@ -74,7 +77,7 @@
                     <!-- Display No Products Message if Empty -->
                     @if($products->isEmpty())
                         <tr>
-                            <td colspan="5" class="p-4 text-center text-gray-500">
+                            <td colspan="7" class="p-4 text-center text-gray-500">
                                 No products found matching your search criteria.
                             </td>
                         </tr>
@@ -89,6 +92,9 @@
                                 </th>
                                 <td class="px-6 py-4">
                                     {{ $product->code }}
+                                </td>
+                                <td class="px-6 py-4">
+                                    {{ $product->product_type ?? 'N/A' }}
                                 </td>
                               
                                 <td class="px-6 py-4">

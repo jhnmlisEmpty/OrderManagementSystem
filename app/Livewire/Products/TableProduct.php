@@ -73,6 +73,7 @@ class TableProduct extends Component
                     $query->where('name', 'like', '%' . $this->search . '%')
                           ->orWhere('code', 'like', '%' . $this->search . '%');
                 })
+                ->orderBy('product_type')
                 ->orderBy('stocks', 'asc')
                 ->get();
         } else {
@@ -80,6 +81,7 @@ class TableProduct extends Component
                 $query->where('name', 'like', '%' . $this->search . '%')
                       ->orWhere('code', 'like', '%' . $this->search . '%');
             })
+            ->orderBy('product_type')
             ->orderBy('stocks', 'asc')
             ->get();
         }

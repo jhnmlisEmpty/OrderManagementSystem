@@ -18,6 +18,7 @@ class Product extends Model
         'stocks',
         'price',
         'category',
+        'product_type',
     ];
 
     public function orderItems()

@@ -58,6 +58,7 @@
                                 <a href="#">
                                     <h5 class="mb-2 text-md font-bold tracking-tight text-gray-900 dark:text-white">{{ $item['product_name'] ?? 'N/A' }}</h5>
                                 </a>
+                                <p class="mb-1 font-normal text-gray-700 dark:text-gray-400">Type: {{ $item['product_type'] ?? 'N/A' }}</p>
                                 <p class="mb-1 font-normal text-gray-700 dark:text-gray-400">Stocks: {{ $item['product_stock'] ?? 'N/A' }}</p>
                                 @if(isset($item['product_stock']) && $item['product_stock'] <= 0)
                                     <p class="font-semibold text-red-600">No stock available</p>

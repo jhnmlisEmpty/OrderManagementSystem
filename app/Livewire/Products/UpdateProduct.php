@@ -20,6 +20,7 @@ class UpdateProduct extends Component
     public $newImage;
     public $stocks;
     public $category;
+    public $product_type;
 
     protected $rules = [
         'name' => 'required|string|max:255',
@@ -27,6 +28,7 @@ class UpdateProduct extends Component
         'newImage' => 'nullable|image|max:1024',
         'stocks' => 'required|integer|min:0',
         'category' => 'required',
+        'product_type' => 'required|string|max:255',
     ];
 
     protected $listeners = [
@@ -44,6 +46,7 @@ class UpdateProduct extends Component
         $this->image = $product->image;
         $this->stocks = $product->stocks;
         $this->category = $product->category;
+        $this->product_type = $product->product_type;
     }
 
     public function updateProduct()
@@ -64,6 +67,7 @@ class UpdateProduct extends Component
     {
         $this->validate([
             'code' => 'required|string|max:255|unique:products,code,' . $this->productId,
+            'product_type' => 'required|string|max:255',
         ]);
 
         $product = Product::find($this->productId);
@@ -79,6 +83,7 @@ class UpdateProduct extends Component
             'stocks' => $this->stocks,
             'image' => $product->image,
             'category' => $this->category,
+            'product_type' => $this->product_type,
         ]);
 
         $this->alert('success', 'New Product Added Successfully', [
@@ -96,6 +101,12 @@ class UpdateProduct extends Component
 
     public function render()
     {
-        return view('livewire.products.update-product');
+        return view('livewire.products.update-product', [
+            'productTypes' => Product::query()
+                ->whereNotNull('product_type')
+                ->distinct()
+                ->orderBy('product_type')
+                ->pluck('product_type'),
+        ]);
     }
 }

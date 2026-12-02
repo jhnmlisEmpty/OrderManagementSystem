@@ -82,6 +82,7 @@
                         </a>
                         <p class="mb-3 font-normal text-gray-700 dark:text-gray-400">Stocks: {{ $product->stocks }}</p>
                         <p class="mb-3 font-normal text-gray-700 dark:text-gray-400">Code: {{ $product->code }}</p>
+                        <p class="mb-3 font-normal text-gray-700 dark:text-gray-400">Type: {{ $product->product_type ?? 'N/A' }}</p>
                         @if(auth()->user()->role === 'affiliate' || auth()->user()->role === 'admin' || auth()->user()->role === 'super_admin')
                             <p class="mb-3 font-normal text-gray-700 dark:text-gray-400"> Wholesale Price: {{ $product->pivot->price ?? 'N/A' }}</p>
                         @endif

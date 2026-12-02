@@ -48,6 +48,7 @@ class CreateOrder extends Component
                     $query->where('name', 'like', '%' . $this->search . '%')
                         ->orWhere('code', 'like', '%' . $this->search . '%');
                 })
+                ->orderBy('product_type')
                 ->orderBy('stocks', 'desc')
                 ->get();
         } else {
@@ -56,6 +57,7 @@ class CreateOrder extends Component
                 $query->where('name', 'like', '%' . $this->search . '%')
                     ->orWhere('code', 'like', '%' . $this->search . '%');
             })
+            ->orderBy('product_type')
             ->orderBy('stocks', 'desc')
             ->get();
         }

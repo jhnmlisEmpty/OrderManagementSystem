@@ -52,7 +52,16 @@
                 </div>
             </div>
 
-            
+            <div class="mb-4">
+                <label for="product_type" class="block text-sm font-medium text-gray-700">Product Type</label>
+                <input type="text" id="product_type" list="product-types" wire:model="product_type" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm" placeholder="e.g. Strap, Packaging, Watch">
+                <datalist id="product-types">
+                    @foreach($productTypes as $productType)
+                        <option value="{{ $productType }}">
+                    @endforeach
+                </datalist>
+                @error('product_type') <span class="text-red-500 text-sm">{{ $message }}</span> @enderror
+            </div>
 
             <button type="submit" class="px-4 py-2 bg-blue-500 text-white rounded-md">
                 Add Products

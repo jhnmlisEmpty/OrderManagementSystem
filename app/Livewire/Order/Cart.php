@@ -106,6 +106,7 @@ public function mount()
                 $cartItem['product_name'] = $product->name;
                 $cartItem['product_image'] = $product->image;
                 $cartItem['product_stock'] = $product->stocks;
+                $cartItem['product_type'] = $product->product_type;
 
                 // Fetch the price from the pivot table for the authenticated user
                 $user = auth()->user();
@@ -119,6 +120,7 @@ public function mount()
                 $cartItem['product_name'] = 'Product not found';
                 $cartItem['product_image'] = null;
                 $cartItem['product_stock'] = 0;
+                $cartItem['product_type'] = null;
                 $cartItem['price'] = 0;
             }
 
@@ -128,6 +130,16 @@ public function mount()
                 $cartItem['packaging_name'] = 'Packaging not found';
             }
         }
+
+        unset($cartItem);
+
+        usort($this->cartItems, function ($first, $second) {
+            $typeOrder = strcasecmp($first['product_type'] ?? '', $second['product_type'] ?? '');
+
+            return $typeOrder !== 0
+                ? $typeOrder
+                : strcasecmp($first['product_name'] ?? '', $second['product_name'] ?? '');
+        });
     }
     
     public function saveOrderWithItems()
